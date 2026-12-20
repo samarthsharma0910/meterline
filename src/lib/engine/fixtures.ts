@@ -13,8 +13,9 @@ export const FAKE_BIG: ModelPricing = {
   inputPerM: 10,
   outputPerM: 30,
   cacheReadPerM: 1,
-  cacheWritePerM: 12.5,
+  cacheWritePerM: null,
   batchDiscount: 0.5,
+  batchStacksWithCache: true,
   sourceUrl: "https://example.com/fake",
   checkedOn: "2000-01-01",
 };
@@ -29,9 +30,27 @@ export const FAKE_SMALL: ModelPricing = {
   cacheReadPerM: null,
   cacheWritePerM: null,
   batchDiscount: null,
+  batchStacksWithCache: false,
   sourceUrl: "https://example.com/fake",
   checkedOn: "2000-01-01",
 };
+
+export const FAKE_MID: ModelPricing = {
+  id: "fake:mid",
+  provider: "openai",
+  name: "Fake Mid (illustrative)",
+  size: "mid",
+  inputPerM: 2,
+  outputPerM: 6,
+  cacheReadPerM: 0.2,
+  cacheWritePerM: null,
+  batchDiscount: 0.5,
+  batchStacksWithCache: false,
+  sourceUrl: "https://example.com/fake",
+  checkedOn: "2000-01-01",
+};
+
+export const FAKE_CATALOG: readonly ModelPricing[] = [FAKE_BIG, FAKE_MID, FAKE_SMALL];
 
 export function makeLine(overrides: Partial<WorkloadLine> = {}): WorkloadLine {
   return {

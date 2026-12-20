@@ -46,8 +46,12 @@ export interface ModelPricing {
   cacheReadPerM: number | null;
   /** Price to WRITE cached input tokens. null = no separate write price. */
   cacheWritePerM: number | null;
-  /** Fraction off for batch jobs (0.5 = 50% off). null = no batch API. */
+  /** Fraction off for batch jobs (0.5 = 50% off). null = no batch API (or not verified). */
   batchDiscount: number | null;
+  /** True only if the provider documents that batch and cache discounts combine. */
+  batchStacksWithCache: boolean;
+  /** Caveats a reader of the report should know (price changes, long-context rates...). */
+  priceNote?: string;
   /** Official pricing page. Must also be listed in PRICING_SOURCES.md. */
   sourceUrl: string;
   /** ISO date (YYYY-MM-DD) when you last checked the price. */
