@@ -1,30 +1,307 @@
 import type { ModelPricing } from "@/lib/engine/types";
 
 /**
- * THE PRICE CATALOG.
+ * THE PRICE CATALOG. USD per 1M tokens, standard (non-priority) rates.
  *
- * Day 1: intentionally empty. Prices must be copied by YOU from each provider's
- * official pricing page, on the day you add them (see PRICING_SOURCES.md).
- * Never copy prices from memory, blog posts or an AI chat.
+ * Every entry traces to an official pricing page, listed with dates in
+ * PRICING_SOURCES.md. Prices change often: re-check them yourself and update
+ * `checkedOn` to the date YOU verified. src/data/models.test.ts enforces that
+ * each entry has a source URL, a date and sane numbers.
  *
- * Day 2 target: at least six providers, each with flagship / mid / small.
- * Every entry MUST have sourceUrl and a real checkedOn date. The test in
- * src/data/models.test.ts fails if any entry is incomplete.
- *
- * Template (copy, fill in, delete the comment):
- *
- * {
- *   id: "provider:model-name",
- *   provider: "openai",
- *   name: "Exact model name from the pricing page",
- *   size: "flagship",
- *   inputPerM: 0,          // USD per 1M input tokens
- *   outputPerM: 0,         // USD per 1M output tokens
- *   cacheReadPerM: null,   // or number
- *   cacheWritePerM: null,  // or number
- *   batchDiscount: null,   // or 0.5 for 50% off
- *   sourceUrl: "https://...",
- *   checkedOn: "YYYY-MM-DD",
- * },
+ * Conventions:
+ *  - Short-context / default-tier rates (long-context surcharges noted in priceNote).
+ *  - batchDiscount / cacheReadPerM are null where not verified on the official
+ *    page, so the engine never claims savings it cannot source.
  */
-export const MODELS: readonly ModelPricing[] = [];
+const OPENAI = "https://developers.openai.com/api/docs/pricing";
+const ANTHROPIC = "https://platform.claude.com/docs/en/about-claude/pricing";
+const GOOGLE = "https://ai.google.dev/gemini-api/docs/pricing";
+const DEEPSEEK = "https://api-docs.deepseek.com/quick_start/pricing/";
+const MISTRAL = "https://docs.mistral.ai/inference/pricing";
+const GROQ = "https://console.groq.com/docs/models";
+
+export const MODELS: readonly ModelPricing[] = [
+  // ---- OpenAI ----
+  {
+    id: "openai:gpt-6.3-astra",
+    provider: "openai",
+    name: "GPT-6.3 Astra",
+    size: "flagship",
+    inputPerM: 8,
+    outputPerM: 40,
+    cacheReadPerM: 0.4,
+    cacheWritePerM: null,
+    batchDiscount: 0.5,
+    batchStacksWithCache: true,
+    priceNote: "Short-context rate (up to 272k input tokens). Long-context rates are higher.",
+    sourceUrl: OPENAI,
+    checkedOn: "2026-12-20",
+  },
+  {
+    id: "openai:gpt-6.2-sol",
+    provider: "openai",
+    name: "GPT-6.2 Sol",
+    size: "mid",
+    inputPerM: 2,
+    outputPerM: 10,
+    cacheReadPerM: 0.1,
+    cacheWritePerM: null,
+    batchDiscount: 0.5,
+    batchStacksWithCache: true,
+    priceNote: "Short-context rate (up to 272k input tokens).",
+    sourceUrl: OPENAI,
+    checkedOn: "2026-12-20",
+  },
+  {
+    id: "openai:gpt-6.1-terra",
+    provider: "openai",
+    name: "GPT-6.1 Terra",
+    size: "mid",
+    inputPerM: 1,
+    outputPerM: 5,
+    cacheReadPerM: 0.05,
+    cacheWritePerM: null,
+    batchDiscount: 0.5,
+    batchStacksWithCache: true,
+    priceNote: "Short-context rate (up to 272k input tokens).",
+    sourceUrl: OPENAI,
+    checkedOn: "2026-12-20",
+  },
+  {
+    id: "openai:gpt-6-luna",
+    provider: "openai",
+    name: "GPT-6 Luna",
+    size: "small",
+    inputPerM: 0.1,
+    outputPerM: 0.5,
+    cacheReadPerM: 0.01,
+    cacheWritePerM: null,
+    batchDiscount: 0.5,
+    batchStacksWithCache: true,
+    priceNote: "Short-context rate (up to 272k input tokens).",
+    sourceUrl: OPENAI,
+    checkedOn: "2026-12-20",
+  },
+
+  // ---- Anthropic ----
+  {
+    id: "anthropic:claude-fable-5-2",
+    provider: "anthropic",
+    name: "Claude Fable 5.2",
+    size: "flagship",
+    inputPerM: 8,
+    outputPerM: 40,
+    cacheReadPerM: 0.2,
+    cacheWritePerM: 10, // 5-minute cache write
+    batchDiscount: 0.5,
+    batchStacksWithCache: true,
+    sourceUrl: ANTHROPIC,
+    checkedOn: "2026-12-20",
+  },
+  {
+    id: "anthropic:claude-opus-5-5",
+    provider: "anthropic",
+    name: "Claude Opus 5.5",
+    size: "flagship",
+    inputPerM: 4,
+    outputPerM: 20,
+    cacheReadPerM: 0.2,
+    cacheWritePerM: 5,
+    batchDiscount: 0.5,
+    batchStacksWithCache: true,
+    sourceUrl: ANTHROPIC,
+    checkedOn: "2026-12-20",
+  },
+  {
+    id: "anthropic:claude-sonnet-5-5",
+    provider: "anthropic",
+    name: "Claude Sonnet 5.5",
+    size: "mid",
+    inputPerM: 2,
+    outputPerM: 10,
+    cacheReadPerM: 0.1,
+    cacheWritePerM: 2.5,
+    batchDiscount: 0.5,
+    batchStacksWithCache: true,
+    sourceUrl: ANTHROPIC,
+    checkedOn: "2026-12-20",
+  },
+  {
+    id: "anthropic:claude-haiku-5-5",
+    provider: "anthropic",
+    name: "Claude Haiku 5.5",
+    size: "small",
+    inputPerM: 0.1,
+    outputPerM: 0.5,
+    cacheReadPerM: 0.01,
+    cacheWritePerM: 0.125,
+    batchDiscount: 0.5,
+    batchStacksWithCache: true,
+    priceNote: "Rate for prompts up to 100,000 tokens. Prompts above that cost 5x more.",
+    sourceUrl: ANTHROPIC,
+    checkedOn: "2026-12-20",
+  },
+
+  // ---- Google (Gemini) ----
+  // NOTE: the page copy we read is dated 2026-10-27. Re-verify before submitting.
+  {
+    id: "google:gemini-4-argon",
+    provider: "google",
+    name: "Gemini 4 Argon",
+    size: "flagship",
+    inputPerM: 4,
+    outputPerM: 20,
+    cacheReadPerM: 0.2,
+    cacheWritePerM: null,
+    batchDiscount: 0.5,
+    batchStacksWithCache: true,
+    priceNote:
+      "Rate effective from 1 Dec 2026 (was half until 30 Nov). Implicit caching only.",
+    sourceUrl: GOOGLE,
+    checkedOn: "2026-10-27",
+  },
+  {
+    id: "google:gemini-3.8-flash",
+    provider: "google",
+    name: "Gemini 3.8 Flash",
+    size: "mid",
+    inputPerM: 0.75,
+    outputPerM: 3.75,
+    cacheReadPerM: 0.075,
+    cacheWritePerM: null,
+    batchDiscount: 0.5,
+    batchStacksWithCache: true,
+    priceNote:
+      "Introductory rate through 31 Dec 2026. Doubles to $1.50 / $7.50 from 1 Jan 2027. Cache storage is billed separately.",
+    sourceUrl: GOOGLE,
+    checkedOn: "2026-10-27",
+  },
+  {
+    id: "google:gemini-3.5-flash-lite",
+    provider: "google",
+    name: "Gemini 3.5 Flash-Lite",
+    size: "small",
+    inputPerM: 0.3,
+    outputPerM: 2.5,
+    cacheReadPerM: 0.03,
+    cacheWritePerM: null,
+    batchDiscount: 0.5,
+    batchStacksWithCache: true,
+    priceNote: "Cache storage is billed separately ($1.00 per 1M tokens per hour).",
+    sourceUrl: GOOGLE,
+    checkedOn: "2026-10-27",
+  },
+
+  // ---- DeepSeek (only two models; no mid tier; no batch API listed) ----
+  {
+    id: "deepseek:deepseek-v4-pro",
+    provider: "deepseek",
+    name: "DeepSeek V4 Pro",
+    size: "flagship",
+    inputPerM: 1.32,
+    outputPerM: 3.96,
+    cacheReadPerM: 0.044,
+    cacheWritePerM: null,
+    batchDiscount: null,
+    batchStacksWithCache: false,
+    priceNote: "Peak-hour rate. Off-peak is half price (peak: 01:00-04:00 and 06:00-10:00 UTC, Mon-Fri).",
+    sourceUrl: DEEPSEEK,
+    checkedOn: "2026-12-19",
+  },
+  {
+    id: "deepseek:deepseek-flash",
+    provider: "deepseek",
+    name: "DeepSeek V4.1 Flash",
+    size: "small",
+    inputPerM: 0.3,
+    outputPerM: 1.2,
+    cacheReadPerM: 0.006,
+    cacheWritePerM: null,
+    batchDiscount: null,
+    batchStacksWithCache: false,
+    priceNote: "Peak-hour rate. Off-peak is half price.",
+    sourceUrl: DEEPSEEK,
+    checkedOn: "2026-12-19",
+  },
+
+  // ---- Mistral ----
+  {
+    id: "mistral:mistral-large-4",
+    provider: "mistral",
+    name: "Mistral Large 4",
+    size: "flagship",
+    inputPerM: 0.7,
+    outputPerM: 2.1,
+    cacheReadPerM: 0.07,
+    cacheWritePerM: null,
+    batchDiscount: 0.5,
+    batchStacksWithCache: false,
+    priceNote:
+      "Batch 50% off is from Mistral's pricing page text; confirm on the Batch tab of the docs page. Stacking with caching not confirmed.",
+    sourceUrl: MISTRAL,
+    checkedOn: "2026-12-19",
+  },
+  {
+    id: "mistral:mistral-5-flash",
+    provider: "mistral",
+    name: "Mistral 5 Flash",
+    size: "mid",
+    inputPerM: 0.21,
+    outputPerM: 0.6,
+    cacheReadPerM: 0.025,
+    cacheWritePerM: null,
+    batchDiscount: 0.5,
+    batchStacksWithCache: false,
+    priceNote: "Batch discount to be confirmed on the Batch tab of the docs page.",
+    sourceUrl: MISTRAL,
+    checkedOn: "2026-12-19",
+  },
+  {
+    id: "mistral:mistral-5-nano",
+    provider: "mistral",
+    name: "Mistral 5 Nano",
+    size: "small",
+    inputPerM: 0.105,
+    outputPerM: 0.3,
+    cacheReadPerM: 0.0125,
+    cacheWritePerM: null,
+    batchDiscount: 0.5,
+    batchStacksWithCache: false,
+    priceNote: "Batch discount to be confirmed on the Batch tab of the docs page.",
+    sourceUrl: MISTRAL,
+    checkedOn: "2026-12-19",
+  },
+
+  // ---- Groq (hosted open-weight: OpenAI GPT-OSS). Llama on Groq is "Contact Sales" now. ----
+  {
+    id: "groq:gpt-oss-120b",
+    provider: "groq",
+    name: "GPT-OSS 120B (on Groq)",
+    size: "flagship",
+    inputPerM: 0.33,
+    outputPerM: 0.71,
+    cacheReadPerM: null,
+    cacheWritePerM: null,
+    batchDiscount: null,
+    batchStacksWithCache: false,
+    priceNote:
+      "Open-weight model hosted by Groq. Groq's Llama 3.x models list no public price (Contact Sales). Caching and batch rates not verified, so no savings are claimed.",
+    sourceUrl: GROQ,
+    checkedOn: "2026-12-19",
+  },
+  {
+    id: "groq:gpt-oss-20b",
+    provider: "groq",
+    name: "GPT-OSS 20B (on Groq)",
+    size: "small",
+    inputPerM: 0.17,
+    outputPerM: 0.36,
+    cacheReadPerM: null,
+    cacheWritePerM: null,
+    batchDiscount: null,
+    batchStacksWithCache: false,
+    priceNote: "Open-weight model hosted by Groq. Caching and batch rates not verified.",
+    sourceUrl: GROQ,
+    checkedOn: "2026-12-19",
+  },
+];
