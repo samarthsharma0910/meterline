@@ -29,6 +29,18 @@ flowchart LR
 4. The cost engine (`src/lib/engine`, no AI) computes baseline cost, then levers in a fixed order.
 5. (planned) The report is stored and gets a public URL with email and company stripped.
 
+## Cost engine: lever order
+
+Defined in `src/lib/engine/levers.ts`, assumptions in `src/lib/engine/constants.ts`.
+
+1. **Downgrade**: pick the cheapest model that meets the quality tier. It changes which model is priced, so it goes first.
+2. **Routing**: send an assumed "easy" share of requests (by task type) to the cheapest model; the rest stays on the downgraded model. Disabled if the user must stay frontier.
+3. **Caching**: discount the repeated prefix using the cache price of the model(s) actually in the mix. Assumes a 90% cache hit rate.
+4. **Batch**: discount the share that can wait, only combining with caching when the provider documents that they stack.
+5. **Committed capacity**: Meterline's flat 20%, applied to whatever remains.
+
+Each step's saving is measured against the previous step's cost, so the savings add up to the true total.
+
 ## Why this stack
 
 - **Next.js + TypeScript:** one repo for UI, API routes, and dynamic OG images; first-class Vercel deploy.
