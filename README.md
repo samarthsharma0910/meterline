@@ -38,7 +38,14 @@ Push to GitHub, import the repo on Vercel, add the environment variables below, 
 
 ### Environment variables
 
-See `.env.example`. None are required on Day 1. Secrets are server-side only and must never be committed.
+See `.env.example`. Secrets are server-side only and must never be committed.
+
+| Variable | Needed for |
+|---|---|
+| `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`, `LLM_INPUT_PRICE_PER_M`, `LLM_OUTPUT_PRICE_PER_M` | AI intake. Any OpenAI-compatible endpoint. If missing, AI intake is off and the manual form still works |
+| `LLM_DAILY_BUDGET_USD` | Daily LLM budget (default 2, clamped to a $4 ceiling) |
+| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Shared rate-limit and spend counters in production |
+| `DATABASE_URL`, `RESEND_API_KEY`, `EMAIL_FROM` | Day 5 |
 
 ## Decisions
 

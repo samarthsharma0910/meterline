@@ -23,9 +23,9 @@ flowchart LR
 
 ## Data flow (plain-English input to report)
 
-1. (planned) Visitor types a description. Server checks IP rate limit, input length, and the daily spend counter.
-2. (planned) The LLM returns JSON. It is validated with Zod (`src/lib/schema`). Invalid output means fallback to the manual form.
-3. The user reviews and edits the structured lines. Inferred values are marked.
+1. Visitor types a description (optional). `POST /api/intake` checks, in order: AI enabled, input not empty and at most 1,000 characters, per-IP rate limit, then reserves worst-case cost against the daily budget. Only then is the LLM called.
+2. The LLM reply is parsed leniently (`extractJson`) and validated strictly with Zod (`src/lib/intake/schema.ts`). A model id outside our catalog, a wrong type or an out-of-range value discards the whole reply and the UI falls back to the manual form with a clear message.
+3. Valid lines fill the editable form. Values the model guessed are marked "Estimated" until the user edits them. Nothing is calculated until the user presses Calculate.
 4. The cost engine (`src/lib/engine`, no AI) computes baseline cost, then levers in a fixed order.
 5. (planned) The report is stored and gets a public URL with email and company stripped.
 
@@ -50,7 +50,21 @@ Each step's saving is measured against the previous step's cost, so the savings 
 
 ## Keeping LLM cost and latency bounded
 
-_TODO (Day 4): per-IP limit, max input chars, max_tokens, small model, daily counter, provider-side hard budget, behaviour when cap is hit._
+Layers, outermost first (`src/lib/intake`):
+
+1. **Feature switch.** Missing key, model or prices means AI intake is off; the manual form is unaffected.
+2. **Input cap.** 1,000 characters, enforced in the browser, by a request-size check and again in the service. Over the limit means no LLM call.
+3. **Per-IP rate limit.** 5 requests per hour and 20 per day, keyed on the first `x-forwarded-for` address. Header spoofing is why this is not the only layer.
+4. **Daily spend cap, the hard limit.** Before each call we reserve its worst-case cost (3 characters per token in, full 1,500 tokens out) against a shared daily counter in micro-dollars, and refuse if the total would pass the budget. After the call the reservation is replaced with the real cost from the response's token usage. The budget is read from an environment variable but clamped in code to $4, so a misconfiguration cannot exceed the $5/day requirement. Because it counts all callers together, many IPs cannot get around it.
+5. **Bounded call.** One small model, about 800 input tokens, `max_tokens` 1,500, 15-second timeout via `AbortController`, no retries.
+6. **Fail closed.** If the counter store is unreachable we cannot prove we are under the limits, so we make no LLM call.
+7. **Provider-side budget.** Also set a hard monthly limit on the API key in the provider's dashboard. This is the last line of defence and does not depend on our code.
+
+**When the cap is hit:** the API answers 503 with a clear message, the AI box says intake is paused until tomorrow (UTC), and the form and calculator keep working. A failed or timed-out call still keeps its reservation, because it may have been billed.
+
+**Counter storage:** Upstash Redis over REST when configured, so the count is shared across serverless instances. Without it a per-process memory store is used, which is correct locally but per-instance on a serverless host; that is the reason to set the Upstash variables in production.
+
+**Latency:** one network call with a 15-second ceiling; typical calls on a small model take a second or two. The calculator itself runs in the browser and is instant.
 
 ## Handling 10,000 reports a day
 
