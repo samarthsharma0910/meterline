@@ -267,3 +267,13 @@ export function topOptions(
     .sort((a, b) => a.monthlyCost - b.monthlyCost)
     .slice(0, n);
 }
+
+/** Self-serve savings under the efficient threshold: we say so and invent nothing. */
+export function isAlreadyEfficient(result: WorkloadResult): boolean {
+  return result.selfServeMonthlySavings < EFFICIENT_BELOW_USD;
+}
+
+/** Total savings (including Meterline's discount) high enough to feature Meterline. */
+export function isMeterlineWorthIt(result: WorkloadResult): boolean {
+  return result.totalMonthlySavings >= METERLINE_ABOVE_USD;
+}

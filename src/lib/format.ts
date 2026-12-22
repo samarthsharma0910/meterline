@@ -19,3 +19,7 @@ export const formatUsd = (value: number): string => usd0.format(value);
 export const formatUsdCents = (value: number): string => usd2.format(value);
 /** 40,000 */
 export const formatInt = (value: number): string => int.format(value);
+
+/** Whole dollars for big numbers, cents below $100 so small bills stay meaningful. */
+export const formatMoney = (value: number): string =>
+  Math.abs(value) < 100 ? usd2.format(value) : usd0.format(value);
